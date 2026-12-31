@@ -1,0 +1,23 @@
+'use strict';
+/* ---------- شاشة قائد الفرقة ---------- */
+const syncBar=()=>{const q=mine(),bad=q.filter(o=>o.err).length;return`<p class="sync ${!S.online?'off':bad?'bad':q.length?'wait':''}">${!S.online?t('offline')+' ':''}${q.length?`${t('pending')} ${q.length}`:S.online?t('allUp'):''}</p>`};
+const card=x=>{const u=unread(x.id).length,s=state(x);return`<button class="item ${s}" data-do="open" data-id="${x.id}"><span class="ich">${ic(bOf(x).kind)}<span><b>${esc(title(x))}</b><br><span class="mut">${x.started_at?when(x.sent_at||x.started_at):''}</span></span></span><span class="row">${u?`<span class="dot">${u}</span>`:''}${tag(s)}</span></button>`};
+function fieldView(){const x=S.open&&ix.t.get(S.open);
+ const head=`<header class="top"><h1>${x?esc(title(x)):esc(S.me.full_name)}${x?'':`<small>${esc(teamName(S.me.team_id))}</small>`}</h1>${x?`<button data-do="close">${it('back')}</button>`:`<button data-do="lang">${ic('lang')}${S.lang==='bn'?'العربية':'বাংলা'}</button>${bell()}<button data-do="logout" aria-label="${t('logout')}">${ic('logout')}</button>`}</header>`;
+ if(x)return head+`<main class="narrow">${syncBar()}${fieldTask(x)}</main>`;
+ const T=sorted(S.d.tasks),g=s=>T.filter(y=>state(y)===s),todo=g('todo').filter(y=>bOf(y).kind===S.kind);
+ const sec=(s,a)=>a.length?`<h2>${t(s)} (${a.length})</h2>${a.map(card).join('')}`:'';
+ return head+`<main class="narrow">${syncBar()}${S.d.tasks.length?`<section class="card"><h2>${t('team')}</h2>${bar(T)}<div class="mini">${STATES.map(s=>`<div><b>${g(s).length}</b>${t(s)}</div>`).join('')}</div></section>`:''}
+${sec('redo',g('redo'))}${sec('doing',g('doing'))}
+<form class="card" data-form="start"><h2>${t('newTask')}</h2><div class="seg">${['villa','building'].map(k=>`<button type="button" class="${S.kind===k?'':'alt'}" aria-pressed="${S.kind===k}" data-do="kind" data-id="${k}">${it(k)}</button>`).join('')}</div>
+${todo.length?`<p class="mut">${t('pick')}</p><div class="nums">${todo.map(y=>`<button type="button" class="alt" data-do="begin" data-id="${y.id}">${esc(bOf(y).number)}</button>`).join('')}</div>`:''}
+<label>${t(todo.length?'orType':'number')}<input id="num" class="big" inputmode="numeric" maxlength="20" autocomplete="off" required></label><button class="wide">${it('start')}</button></form>
+${sec('sent',g('sent'))}${sec('approved',g('approved'))}</main>`}
+function fieldTask(x){const s=state(x),edit=s==='doing'||s==='redo',q=mine(x.id),P=st=>photos(x.id,st),O=st=>q.filter(o=>o.type==='photo'&&o.stage===st),has=st=>P(st).length+O(st).length>0,
+ all3=STAGES.every(has),fresh=s!=='redo'||photos(x.id).some(p=>p.round===x.redo_count)||q.some(o=>o.type==='photo'),why=s==='redo'&&talk(x.id).filter(c=>c.kind.startsWith('redo_')).at(-1),bad=q.find(o=>o.err&&o.type!=='photo');
+ return`<p>${tag(s)}</p>${why?`<div class="note"><b class="ich">${ic('redo')}${t('redo_'+x.redo_kind)}</b><p dir="auto">${esc(why.body)}</p></div>`:''}${bad?`<div class="note"><p>${esc(say(bad.err))}</p><button class="alt" data-do="retry" data-id="${bad.id}">${ic('redo')}${t('retry')}</button></div>`:''}
+${s==='todo'?`<button class="wide" data-do="begin" data-id="${x.id}">${it('start')}</button>`:STAGES.map(st=>`<section class="card"><h2 class="ich">${it(st)}</h2>${has(st)?`<div class="pics">${P(st).map(pic).join('')}${O(st).map(o=>`<button type="button" class="pic up" data-do="zoom" data-id="${o.id}"><img alt="${t(st)}" src="${url(o)}"><span class="${o.err?'bad':''}">${t(o.err?'failed':'waiting')}</span></button>`).join('')}</div>`:''}
+${edit?`<div class="seg">${['camera','gallery'].map(k=>`<label class="cam ${k}">${it(k)}<input type="file" accept="image/*" ${k==='camera'?'capture="environment"':'multiple'} id="${k}-${st}" data-stage="${st}" aria-label="${t(st)}: ${t(k)}"></label>`).join('')}</div>`:''}</section>`).join('')}
+${edit?`<section class="card"><label>${t('note')}<textarea id="note-${x.id}" data-note="${x.id}" rows="2" maxlength="1000" placeholder="${t('noteHint')}">${esc(ls.get('note.'+x.id)||'')}</textarea></label>${!all3?`<p class="mut">${t('needAll')}</p>`:!fresh?`<p class="mut">${t('needNew')}</p>`:''}
+<button class="wide sun" data-do="submit" ${all3&&fresh?'':'disabled'}>${it('submit')}</button><button class="wide alt" data-do="draft">${it('draft')}</button></section>`:''}${s==='todo'?'':chat(x.id)}`}
+const bar=T=>{const n=(...s)=>T.filter(x=>s.includes(state(x))).length/(T.length||1)*100;return`<div class="bar"><i class="approved" style="width:${n('approved')}%"></i><i class="sent" style="width:${n('sent')}%"></i><i class="doing" style="width:${n('doing')}%"></i><i class="redo" style="width:${n('redo')}%"></i></div>`};
