@@ -30,6 +30,8 @@ const DO={
  async del(i){const o=S.out.find(x=>x.id===i);if(o){if(o.busy)return;await drop(o);S.zoom=null;return}
   const p=S.d.photos.find(x=>x.id===i);const r=await sb.storage.from('roofs').remove([p.path,small(p)]);if(r.error)throw r.error;await rpc('remove_photo',{p_id:i});S.d.photos=S.d.photos.filter(x=>x.id!==i);index();S.zoom=null},
  draft(){toast(t('draftOk'));S.open=null},
+ async release(){const id=S.open,q=mine(id);if(q.some(o=>o.busy))return;const st=q.find(o=>o.type==='start');if(!st)await rpc('release_task',{p_task:id});for(const o of q)await drop(o);S.open=null;toast(t('released'));await load('tasks','buildings').catch(()=>{})},
+ async forget(i){for(const o of mine(i))if(!o.busy)await drop(o)},
  async submit(){const id=S.open,note=$('note-'+id)?.value||'';ls.set('note.'+id,note);await queue({type:'submit',task:id,note});S.open=null;toast(t(S.online?'submitted':'submitLater'))},
  async problem(i){await queue({type:'comment',task:S.open,kind:'problem',body:'#'+i})},
  async voice(){if(S.rec){S.rec.stop();return}const task=S.open;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch{toast(t('noMic'));return}
@@ -47,7 +49,7 @@ const FORM={
   if(x){if(['sent','approved'].includes(state(x)))throw Error('already_done');clear('num');return begin(x.id)}const id=await rpc('start_task',{p_kind:S.kind,p_number:v});clear('num');await load('tasks','buildings','comments');S.open=id;scrollTo(0,0)},
  async msg(){const v=$('msg').value.trim();if(!v)return;if(field())await queue({type:'comment',task:S.open,kind:'comment',body:v});else{await SEND.comment({id:crypto.randomUUID(),task:S.open,kind:'comment',body:v});index()}clear('msg')},
  async redo(f,b){await rpc('review_task',{p_task:S.open,p_action:b||'photo',p_reason:$('why').value});clear('why');await load('tasks','comments');toast('أُعيدت المهمة إلى قائد الفرقة مع السبب.')},
- async one(){const v=$('one-'+S.open).value;if(!v)return;await rpc('assign_tasks',{p_ids:[S.open],p_team:+v});await load('tasks');toast('تغيّرت الفرقة.')},
+ async one(){const v=$('one-'+S.open).value;if(!v&&ix.t.get(S.open).status!=='todo')return;await rpc('assign_tasks',{p_ids:[S.open],p_team:v?+v:null});await load('tasks');toast('تغيّرت الفرقة.')},
  async range(){const k=$('rk').value,a=+$('ra').value,z=+$('rz').value,ids=S.d.tasks.filter(x=>{const b=bOf(x),m=parseInt(b.number,10);return b.kind===k&&m>=a&&m<=z}).map(x=>x.id);const c=ids.length?await rpc('assign_tasks',{p_ids:ids,p_team:+$('rt').value}):0;await load('tasks');if(c)clear('ra','rz');toast(c?`أُسندت ${c} مهمة.`:'لا توجد مهام قابلة للإسناد في هذا المدى.')},
  async relink(f){const i=f.dataset.id;await rpc('relink_building',{p_from:i,p_kind:$('lk-'+i).value,p_number:$('ln-'+i).value});await load('buildings','tasks');toast('ارتبط الرقم بالقائمة الرسمية.')},
  async add(){const r=await rpc('import_buildings',{p_rows:[{kind:$('ak').value,number:west($('an').value)}]});clear('an');await load('buildings','tasks');toast(r.fresh?'أُضيف الرقم.':'الرقم مسجل من قبل.')},

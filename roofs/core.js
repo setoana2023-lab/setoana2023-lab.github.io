@@ -24,7 +24,7 @@ const COLS={profiles:'id,full_name,role,team_id,lang,active,created_at'};
 let ix={};
 function index(){ix={t:new Map,b:new Map,u:new Map,p:new Map,c:new Map,r:new Map};const D=S.d;D.tasks.forEach(x=>ix.t.set(x.id,x));D.buildings.forEach(x=>ix.b.set(x.id,x));D.profiles.forEach(x=>ix.u.set(x.id,x));D.reads.forEach(x=>ix.r.set(x.task_id,x.seen_at));
  const g=(m,x)=>m.has(x.task_id)?m.get(x.task_id).push(x):m.set(x.task_id,[x]);D.photos.sort((a,b)=>a.taken_at<b.taken_at?-1:1).forEach(x=>g(ix.p,x));D.comments.sort((a,b)=>a.created_at<b.created_at?-1:1).forEach(x=>g(ix.c,x))}
-const team=id=>S.d.teams.find(x=>x.id===id),teamName=id=>team(id)?.name||'غير موزعة',name=id=>ix.u.get(id)?.full_name||'—',set=()=>S.d.settings[0]||{};
+const team=id=>S.d.teams.find(x=>x.id===id),teamName=id=>team(id)?.name||'لأي فرقة',name=id=>ix.u.get(id)?.full_name||'—',set=()=>S.d.settings[0]||{};
 const bOf=x=>ix.b.get(x.building_id)||{kind:'villa',number:'…'},title=x=>t(bOf(x).kind)+' '+bOf(x).number;
 const photos=(id,s)=>(ix.p.get(id)||[]).filter(p=>!s||p.stage===s),talk=id=>ix.c.get(id)||[];
 const sorted=a=>[...a].sort((x,y)=>{const p=bOf(x),q=bOf(y);return(p.kind<q.kind?1:p.kind>q.kind?-1:0)||p.number.localeCompare(q.number,'en',{numeric:true})});
@@ -45,7 +45,7 @@ function listen(){ch=sb.channel('live');
   if(tb==='comments'){if(!ix.u.has(n.user_id))S.d.profiles=await all('profiles').catch(()=>S.d.profiles);if(fresh&&n.user_id!==S.me?.id&&n.task_id!==S.open){index();const x=ix.t.get(n.task_id);if(x&&!(field()&&n.kind==='sent')){toast(`${title(x)}: ${said(n)}`);navigator.vibrate?.(150)}}}
   soon()});
  ch.subscribe(s=>{const on=s==='SUBSCRIBED';if(on&&!S.live&&Date.now()-last>5000)refresh();S.live=on;if(S.me)render()})}
-setInterval(()=>{if(!S.me||document.hidden)return;if(Date.now()-last>(S.live?6e5:6e4))refresh();pump()},20000);
+setInterval(()=>{if(!S.me||document.hidden)return;if(Date.now()-last>(S.live?field()?12e4:6e5:6e4))refresh();pump()},20000);
 document.addEventListener('visibilitychange',()=>{if(S.me&&!document.hidden){if(Date.now()-last>(S.live&&!field()?3e5:6e4))refresh();pump()}});
 addEventListener('online',()=>{S.online=true;if(S.me){refresh();pump();render()}});addEventListener('offline',()=>{S.online=false;render()});
 
@@ -82,7 +82,7 @@ let pumping=false,again=false;
 async function pump(){if(!S.me)return;if(pumping){again=true;return}pumping=true;
  try{do{again=false;const stuck=new Set;for(const o of mine().sort((a,b)=>a.n-b.n)){if(!S.out.includes(o))continue;if(o.err||stuck.has(o.task)){stuck.add(o.task);continue}
   o.busy=true;render();try{await SEND[o.type](o);await drop(o);if(o.type==='start'||o.type==='submit')await load('tasks','comments','buildings');else index();o.busy=false;render()}
-  catch(e){o.busy=false;console.warn(o.type,e?.message||e);if(permanent(e)){o.err=ekey(e);await putOut({...o,busy:false}).catch(()=>{});stuck.add(o.task);render()}else{render();return}}}}while(again)}finally{pumping=false}}
+  catch(e){o.busy=false;console.warn(o.type,e?.message||e);if(permanent(e)&&o.type==='start'&&mine(o.task).length===1){await drop(o);if(S.open===o.task)S.open=null;toast(say(e));refresh()}else if(permanent(e)){o.err=ekey(e);await putOut({...o,busy:false}).catch(()=>{});stuck.add(o.task);render()}else{render();return}}}}while(again)}finally{pumping=false}}
 const blobs=new Map,url=o=>{if(!blobs.has(o.id))blobs.set(o.id,URL.createObjectURL(o.thumb||o.blob));return blobs.get(o.id)};
 
 /* ---------- الصور ---------- */
