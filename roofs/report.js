@@ -38,13 +38,14 @@ function csvRows(s){const sep=[',',';','\t'].sort((a,b)=>s.split(b).length-s.spl
 const kindOf=s=>/فيل|فلل|فله|فلة|villa/i.test(s)?'villa':/عمار|عماير|عمائر|مبن|building|block|apart/i.test(s)?'building':'';
 // النسخ من المحادثات يضيف علامات اتجاه ومسافات غير مرئية وشرطات مختلفة
 const west=s=>String(s??'').replace(/[\u200b-\u200f\u061c\u202a-\u202e\u2060-\u2069\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).trim();
-function parseRows(sheets,def){const out=[],keys=new Set;let skipped=0;for(const{name:nm,rows}of sheets){let nc=-1,kc=-1,h=-1;
+function parseRows(sheets,def){const out=[],bad=[],keys=new Set;let dup=0;for(const{name:nm,rows}of sheets){let nc=-1,kc=-1,h=-1;
   for(let i=0;i<Math.min(rows.length,15)&&h<0;i++)rows[i].forEach((c,j)=>{const s=west(c);if(s&&!/\d/.test(s)){if(/نوع|type|kind/i.test(s)){kc=j;h=i}else if(/رقم|number|^no\.?$|unit|وحدة|فيلا|عمارة/i.test(s)&&(nc<0||/فيلا|عمارة|وحدة|مبنى|unit/i.test(s))){nc=j;h=i}}});
   const hk=nc>=0?kindOf(rows[h][nc]):'';
   rows.forEach((r,i)=>{if(i<=h||!r.some(c=>west(c)))return;let raw=nc>=0?west(r[nc]):'';if(nc<0){const j=r.findIndex((c,k)=>k!==kc&&/\d/.test(west(c)));raw=j<0?'':west(r[j])}
    const kind=kindOf(kc>=0?west(r[kc]):'')||kindOf(raw)||(nc<0||kc<0?kindOf(r.map(west).join(' ')):'')||hk||kindOf(nm)||def,number=raw.replace(/فيلا|فلة|فله|عمارة|مبنى|رقم|villa|building|no\.?|#|:/gi,'').replace(/\s+/g,' ').trim().replace(/^(\d+)\.0+$/,'$1');
-   if(!/\d/.test(number)||number.length>20){skipped++;return}const k=kind+number.toUpperCase().replace(/^0+(?=\d+$)/,'');if(!keys.has(k)){keys.add(k);out.push({kind,number})}})}
- return{rows:out,skipped}}
+   const miss=why=>bad.push({sheet:sheets.length>1?nm:'',row:i+1,val:r.map(west).filter(Boolean).join('، ').slice(0,60),why}),kt=kc>=0?west(r[kc]):'';
+   if(!raw)return miss('الرقم فارغ');if(!/^(\d+([\s\/-]*[a-z\u0621-\u064a])?|[a-z\u0621-\u064a][\s\/-]*\d+)$/i.test(number)||number.length>20)return miss('الرقم غير صالح');if(kt&&!kindOf(kt))return miss('النوع غير معروف');const k=kind+number.toUpperCase().replace(/^0+(?=\d+$)/,'');if(keys.has(k))dup++;else{keys.add(k);out.push({kind,number})}})}
+ return{rows:out,dup,bad}}
 async function readFile(f,def){let sheets;if(/\.csv$/i.test(f.name)){const b=await f.arrayBuffer();let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{s=new TextDecoder('windows-1256').decode(b)}sheets=[{name:'',rows:csvRows(s)}]}
- else{const X=await excelLib(),W=new X.Workbook;try{await W.xlsx.load(await f.arrayBuffer())}catch{throw Error('bad_file')}sheets=W.worksheets.map(s=>{const rows=[];s.eachRow(r=>{const a=[];for(let i=1;i<=Math.min(r.cellCount,40);i++)a.push(r.getCell(i).text??'');rows.push(a)});return{name:s.name,rows}})}
- const r=parseRows(sheets,def);if(!r.rows.length)throw Error('no_rows');return{file:f.name,...r}}
+ else{const X=await excelLib(),W=new X.Workbook;try{await W.xlsx.load(await f.arrayBuffer())}catch{throw Error('bad_file')}sheets=W.worksheets.map(s=>{const rows=[];s.eachRow(r=>{const a=[];for(let i=1;i<=Math.min(r.cellCount,40);i++)a.push(r.getCell(i).text??'');while(rows.length<r.number-1)rows.push([]);rows.push(a)});return{name:s.name,rows}})}
+ const r=parseRows(sheets,def);if(!r.rows.length&&!r.bad.length)throw Error('no_rows');return{file:f.name,...r}}
