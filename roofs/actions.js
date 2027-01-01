@@ -22,7 +22,7 @@ const DO={
  async logout(){if(mine().length)throw Error('pendingOut');if(ch)sb.removeChannel(ch);await sb.auth.signOut({scope:'local'});await kv.del('state').catch(()=>{});location.reload()},
  kind(i){S.kind=i},open(i){S.news=false;S.open=i;if(field())scrollTo(0,0)},close(){S.open=null},zoom(i){S.zoom=i},unzoom(){S.zoom=null},news(){S.news=!S.news},
  tab(i){S.tab=i;scrollTo(0,0);if(i==='conf')space().then(render)},view(i){S.view=i},more(){S.max+=100},reset(){for(const k in S.f)S.f[k]=''},team(i){S.f.team=S.f.team===i?'':i},
- rep(i){S.rep=i},shots(){S.shots=!S.shots},excel,
+ rep(i){S.rep=i},shots(){S.shots=!S.shots},excel,archive(i){archive(+i)},
  async print(){const all=()=>[...document.querySelectorAll('.rep img[data-p]')],ready=i=>i.complete&&i.naturalWidth;if(all().some(i=>!ready(i)))toast('يجري تجهيز الصور للطباعة…');await sign();await Promise.race([Promise.all(all().map(i=>{i.loading='eager';return ready(i)||!i.getAttribute('src')?0:new Promise(r=>{i.onload=i.onerror=r})})),new Promise(r=>setTimeout(r,90000))]);const miss=all().filter(i=>!ready(i)).length;toast('');print();if(miss)toast(`لم تُحمّل ${miss} صورة في هذه النسخة. راجع الإنترنت ثم أعد الطباعة.`)},
  begin,async retry(i){const o=S.out.find(x=>x.id===i);if(o){delete o.err;await putOut(o);S.zoom=null;pump()}},
  async del(i){const o=S.out.find(x=>x.id===i);if(o){if(o.busy)return;await drop(o);S.zoom=null;return}
@@ -62,7 +62,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.me){if(S.zoom)S.z
 document.addEventListener('input',e=>{const x=e.target;if(x.dataset.note)ls.set('note.'+x.dataset.note,x.value);if(x.dataset.ctl==='q'){S.f.q=x.value;render()}});
 document.addEventListener('change',async e=>{const x=e.target,c=x.dataset.ctl;if(c&&c!=='q'){if(c==='date')S.date=x.value;else S.f[c]=x.value;render()}
  if(x.dataset.import!==undefined&&x.files[0]){const f=x.files[0];x.value='';run(async()=>{S.imp=await readFile(f,$('ik').value)})}
- if(x.dataset.stage&&x.files.length){const fs=[...x.files],task=S.open,stage=x.dataset.stage;x.value='';for(const f of fs){try{const[blob,thumb]=await shrink(f).catch(()=>{throw Error('badPhoto')});await queue({type:'photo',task,stage,blob,thumb})}catch(err){toast(say(err))}}}});
+ if(x.dataset.stage&&x.files.length){const fs=[x.files[0]],task=S.open,stage=x.dataset.stage;x.value='';for(const f of fs){try{const[blob,thumb]=await shrink(f).catch(()=>{throw Error('badPhoto')});for(const o of mine(task).filter(o=>o.type==='photo'&&o.stage===stage&&!o.busy))await drop(o);await queue({type:'photo',task,stage,blob,thumb})}catch(err){toast(say(err))}}}});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{});
 render();enter().catch(e=>{console.warn(e?.message||e);S.err=t('e_net')}).finally(render);

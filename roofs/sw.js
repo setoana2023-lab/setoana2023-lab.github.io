@@ -1,6 +1,6 @@
 // يحفظ ملفات التطبيق على الجهاز ليفتح دون إنترنت. لا يحفظ أي بيانات أو صور من الخادم.
-const C='roofs-v3';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','style.css','supabase.js','morphdom.js','config.js','lang.js','core.js','field.js','boss.js','report.js','actions.js','manifest.json','icon-192.png'])))});
+const C='roofs-v5';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','style.css','supabase.js','morphdom.js','config.js','lang.js','core.js','field.js','boss.js','report.js','archive.js','actions.js','manifest.json','icon-192.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('roofs-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url),own=u.href.startsWith(self.registration.scope),font=/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
  if(e.request.method!=='GET'||!(own||font))return;

@@ -65,9 +65,12 @@ async function drop(o){await delOut(o.id);S.out=S.out.filter(x=>x!==o)}
 const permanent=e=>{const m=String(e?.message||'');if(/jwt|token/i.test(m))return false;const c=String(e?.code||''),s=+(e?.status||e?.statusCode||0);return c==='P0001'||/^(22|23|42)/.test(c)||(/storage/i.test(e?.name||'')&&s>=400&&s<500&&s!==401&&s!==429)};
 async function rpc(f,a){const{data,error}=await sb.rpc(f,a);if(error)throw error;return data}
 async function store(path,blob,type){const{error}=await sb.storage.from('roofs').upload(path,blob,{contentType:type,cacheControl:'31536000'});if(error&&!/exist|duplicate/i.test(error.message))throw error}
+// صورة المرحلة في الدورة الحالية: واحدة فقط، والجديدة تحل محلها
+const now1=(id,s)=>S.d.photos.filter(p=>p.task_id===id&&p.stage===s&&p.round===(ix.t.get(id)?.redo_count??0));
 const SEND={
  start:o=>rpc('start_task',{p_kind:o.kind,p_number:o.number}),
  async photo(o){const p=`${o.task}/${o.stage}-${o.id}`;await Promise.all([store(p+'.jpg',o.blob,'image/jpeg'),store(p+'-t.jpg',o.thumb,'image/jpeg')]);await rpc('add_photo',{p_id:o.id,p_task:o.task,p_stage:o.stage,p_taken:o.at});
+  const old=now1(o.task,o.stage).filter(x=>x.id!==o.id);if(old.length){S.d.photos=S.d.photos.filter(x=>!old.includes(x));sb.storage.from('roofs').remove(old.flatMap(x=>[x.path,small(x)])).then(()=>{},()=>{})}
   const u=url(o);S.urls[p+'.jpg']=S.urls[p+'-t.jpg']={u,until:Infinity};up('photos',{id:o.id,task_id:o.task,stage:o.stage,round:ix.t.get(o.task)?.redo_count??0,path:p+'.jpg',user_id:S.me.id,taken_at:o.at,created_at:o.at})},
  async comment(o){let a=null;if(o.blob){const ty=o.blob.type.split(';')[0];a=`${o.task}/voice-${o.id}.${ty==='audio/mp4'?'m4a':ty==='audio/ogg'?'ogg':'webm'}`;await store(a,o.blob,ty)}await rpc('add_comment',{p_id:o.id,p_task:o.task,p_kind:o.kind,p_body:o.body||null,p_audio:a});up('comments',{id:o.id,task_id:o.task,user_id:S.me.id,kind:o.kind,body:o.body||null,audio:a,created_at:new Date().toISOString()})},
  async submit(o){await rpc('submit_task',{p_task:o.task,p_note:o.note||null});ls.set('note.'+o.task,null)}};
