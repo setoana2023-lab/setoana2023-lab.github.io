@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const ls={get(k){try{return localStorage.getItem('roofs2.'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('roofs2.'+k):localStorage.setItem('roofs2.'+k,v)}catch{}}};
 const STAGES=['before','during','after'],STATES=['todo','doing','redo','sent','approved'],TZ='Asia/Riyadh';
 const S={me:null,lang:ls.get('lang')==='bn'?'bn':'ar',setup:false,err:'',live:false,online:navigator.onLine,open:null,zoom:null,news:false,out:[],urls:{},rec:null,
- kind:'villa',tab:'live',f:{q:'',kind:'',status:'',team:'',worker:'',from:'',to:''},view:'list',max:60,rep:'day',date:'',shots:true,imp:null,names:{},
+ kind:'villa',tab:'live',f:{q:'',kind:'',status:'',team:'',worker:'',from:'',to:''},view:'list',max:60,rep:'day',date:'',shots:true,imp:null,names:{},perr:{},reading:null,
  d:{settings:[],teams:[],profiles:[],buildings:[],tasks:[],photos:[],comments:[],reads:[]}};
 const field=()=>S.me?.role==='leader',is=(...r)=>r.includes(S.me?.role);
 const t=k=>(TXT[k]||[k])[S.lang==='bn'&&(!S.me||field())?1:0];
@@ -59,9 +59,13 @@ function seen(id){const u=unread(id);if(!u.length)return;const n=u.at(-1).create
 let dbp;const idb=()=>dbp??=new Promise((r,x)=>{const q=indexedDB.open('roofs2',1);q.onupgradeneeded=()=>{q.result.createObjectStore('out',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>x(q.error)});
 const tx=async(s,m,f)=>{const d=await idb();return new Promise((r,x)=>{const T=d.transaction(s,m),q=f(T.objectStore(s));T.oncomplete=()=>r(q?.result);T.onerror=T.onabort=()=>x(T.error||Error('full'))})};
 const kv={get:k=>tx('kv','readonly',s=>s.get(k)),set:(k,v)=>tx('kv','readwrite',s=>s.put(v,k)),del:k=>tx('kv','readwrite',s=>s.delete(k))};
-const putOut=o=>tx('out','readwrite',s=>s.put(o)),delOut=id=>tx('out','readwrite',s=>s.delete(id));
-async function queue(o){o={id:crypto.randomUUID(),user:S.me.id,at:new Date().toISOString(),n:Date.now()+performance.now()%1,...o};try{await putOut(o)}catch(e){console.error(e);throw Error('full')}S.out.push(o);render();pump();return o}
-async function drop(o){await delOut(o.id);S.out=S.out.filter(x=>x!==o)}
+// سفاري في التصفح الخاص يرفض حفظ Blob على الجهاز، فنحفظ بايتات الصورة نفسها
+const pack=async o=>{const r={...o};for(const k of['blob','thumb'])if(r[k]instanceof Blob)r[k]={type:r[k].type,buf:await r[k].arrayBuffer()};return r};
+const unpack=o=>{for(const k of['blob','thumb'])if(o[k]?.buf)o[k]=new Blob([o[k].buf],{type:o[k].type});return o};
+const putOut=async o=>{const r=await pack(o);return tx('out','readwrite',s=>s.put(r))},delOut=id=>tx('out','readwrite',s=>s.delete(id));
+async function queue(o){o={id:crypto.randomUUID(),user:S.me.id,at:new Date().toISOString(),n:Date.now()+performance.now()%1,...o};try{await putOut(o)}catch(e){console.error(e);logErr('save',e);S.volatile=true}S.out.push(o);render();pump();return o}
+const logErr=(w,e)=>sb.rpc('report_error',{p_text:`${w}: ${e?.name||''} ${e?.message||e}`.slice(0,400)}).then(()=>{},()=>{});
+async function drop(o){await delOut(o.id).catch(()=>{});S.out=S.out.filter(x=>x!==o)}
 const permanent=e=>{const m=String(e?.message||'');if(/jwt|token/i.test(m))return false;const c=String(e?.code||''),s=+(e?.status||e?.statusCode||0);return c==='P0001'||/^(22|23|42)/.test(c)||(/storage/i.test(e?.name||'')&&s>=400&&s<500&&s!==401&&s!==429)};
 async function rpc(f,a){const{data,error}=await sb.rpc(f,a);if(error)throw error;return data}
 async function store(path,blob,type){const{error}=await sb.storage.from('roofs').upload(path,blob,{contentType:type,cacheControl:'31536000'});if(error&&!/exist|duplicate/i.test(error.message))throw error}
@@ -88,9 +92,9 @@ async function sign(){const need=[...new Set([...document.querySelectorAll('[dat
 const src=p=>S.urls[p]?.until>Date.now()?` src="${esc(S.urls[p].u)}"`:'',small=p=>p.path.replace(/\.jpg$/,'-t.jpg');
 const img=(path,alt)=>`<img loading="lazy" alt="${esc(alt)}" data-p="${esc(path)}"${src(path)}>`;
 const pic=p=>p?`<button type="button" class="pic" data-do="zoom" data-id="${p.id}" aria-label="${t(p.stage)}">${img(small(p),t(p.stage))}<span>${time(p.taken_at)}</span></button>`:'<div class="pic"></div>';
-async function shrink(f){let b,w,h;try{b=await createImageBitmap(f,{imageOrientation:'from-image'});w=b.width;h=b.height}catch{b=new Image;const u=URL.createObjectURL(f);b.src=u;await b.decode();URL.revokeObjectURL(u);w=b.naturalWidth;h=b.naturalHeight}
+async function shrink(f){let b,w,h;const u=URL.createObjectURL(f);try{b=new Image;await new Promise((r,x)=>{b.onload=r;b.onerror=()=>x(Error('img'));b.src=u});w=b.naturalWidth;h=b.naturalHeight;if(!w)throw Error('img')}catch{b=await createImageBitmap(f,{imageOrientation:'from-image'});w=b.width;h=b.height}
  const make=(max,q)=>{const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise((r,x)=>c.toBlob(o=>o?r(o):x(Error('badPhoto')),'image/jpeg',q))};
- const r=[await make(1440,.72),await make(480,.62)];b.close?.();return r}
+ const r=[await make(1440,.72),await make(480,.62)];b.close?.();URL.revokeObjectURL(u);return r}
 
 /* ---------- الرسم ---------- */
 let tt;const toast=s=>{$('toast').textContent=s;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',5000)};

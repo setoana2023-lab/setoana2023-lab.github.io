@@ -12,7 +12,7 @@ async function enter(){const{data:{session},error}=await sb.auth.getSession();if
  if(r.error){const c=await kv.get('state').catch(()=>null);if(c?.me?.id===session.user.id&&await offlineStart()){resume();return}throw r.error}
  if(!r.data?.active){await sb.auth.signOut({scope:'local'});await kv.del('state').catch(()=>{});S.err='هذا الحساب موقوف. راجع المدير. / অ্যাকাউন্ট বন্ধ।';return}
  S.me=r.data;S.err='';if(field())S.lang=S.me.lang;await load();await names();resume()}
-async function resume(){listen();S.out=(await tx('out','readonly',s=>s.getAll()).catch(()=>[]))||[];S.out.forEach(o=>o.busy=false);route();render();pump()}
+async function resume(){listen();S.out=(await tx('out','readonly',s=>s.getAll()).catch(()=>[]))||[];S.out.forEach(unpack);S.out.forEach(o=>o.busy=false);route();render();pump()}
 async function signin(u,p){const{error}=await sb.auth.signInWithPassword({email:uname(u)+'@roofs.example.com',password:pass(p)});if(error){S.err=/invalid/i.test(error.message)?(S.lang==='bn'?'নাম বা কোড ভুল।':'اسم المستخدم أو كلمة المرور غير صحيح. اضغط «إظهار» وتأكد من المكتوب، فقد يملأ المتصفح كلمة مرور محفوظة لموقع آخر.'):t('e_net');return}S.tab='live';await enter()}
 const route=()=>{const m=location.hash.match(/^#task-([0-9a-f-]{36})$/);if(m&&ix.t?.has(m[1])){S.open=m[1];history.replaceState(null,'',location.pathname+location.search)}};
 addEventListener('hashchange',()=>{if(S.me){route();render()}});
@@ -64,7 +64,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.me){if(S.zoom)S.z
 document.addEventListener('input',e=>{const x=e.target;if(x.dataset.note)ls.set('note.'+x.dataset.note,x.value);if(x.dataset.ctl==='q'){S.f.q=x.value;render()}});
 document.addEventListener('change',async e=>{const x=e.target,c=x.dataset.ctl;if(c&&c!=='q'){if(c==='date')S.date=x.value;else S.f[c]=x.value;render()}
  if(x.dataset.import!==undefined&&x.files[0]){const f=x.files[0];x.value='';run(async()=>{S.imp=await readFile(f,$('ik').value)})}
- if(x.dataset.stage&&x.files.length){const fs=[x.files[0]],task=S.open,stage=x.dataset.stage;x.value='';for(const f of fs){try{const[blob,thumb]=await shrink(f).catch(()=>{throw Error('badPhoto')});for(const o of mine(task).filter(o=>o.type==='photo'&&o.stage===stage&&!o.busy))await drop(o);await queue({type:'photo',task,stage,blob,thumb})}catch(err){toast(say(err))}}}});
+ if(x.dataset.stage&&x.files.length){const f=x.files[0],task=S.open,stage=x.dataset.stage,k=task+stage;if(S.reading===k)return;S.reading=k;delete S.perr[k];render();
+  try{const[blob,thumb]=await shrink(f).catch(e=>{logErr('photo '+f.type+' '+f.size,e);throw Error('badPhoto')});for(const o of mine(task).filter(o=>o.type==='photo'&&o.stage===stage&&!o.busy))await drop(o);await queue({type:'photo',task,stage,blob,thumb})}
+  catch(err){logErr('pick',err);S.perr[k]=ekey(err)}finally{S.reading=null;x.value='';render()}}});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{});
 render();enter().catch(e=>{console.warn(e?.message||e);S.err=t('e_net')}).finally(render);
