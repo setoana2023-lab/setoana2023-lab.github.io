@@ -2,7 +2,8 @@
 /* ---------- الدخول والأفعال ---------- */
 async function acc(b){const{error}=await sb.functions.invoke('accounts',{body:b});if(error){let k='';try{k=(await error.context.json()).error}catch{}throw Error(k||'net')}}
 const uname=s=>{s=west(s).toLowerCase().replace(/\s/g,'');if(/^(\+|00)?966\d{9}$/.test(s))s='0'+s.replace(/^(\+|00)?966/,'');return s};
-async function names(){if(is('admin'))S.names=Object.fromEntries((await rpc('admin_users')).map(x=>[x.id,x.username]))}
+async function names(){if(is('admin')){S.names=Object.fromEntries((await rpc('admin_users')).map(x=>[x.id,x.username]));await space()}}
+const space=async()=>{S.used=await rpc('storage_used').catch(()=>S.used)};
 const netErr=e=>/fetch|network|load failed|timeout/i.test(e?.message||'')||e?.name==='AuthRetryableFetchError';
 async function offlineStart(){const c=await kv.get('state').catch(()=>null);if(c?.me?.role!=='leader')return false;S.me=c.me;S.d=c.d;S.lang=c.me.lang;index();return true}
 async function enter(){const{data:{session},error}=await sb.auth.getSession();if(!session){if(error&&netErr(error)&&await offlineStart()){resume();return}return}
@@ -20,9 +21,9 @@ const DO={
  lang(){setLang(S.lang==='bn'?'ar':'bn')},setup(){S.setup=!S.setup;S.err=''},
  async logout(){if(mine().length)throw Error('pendingOut');if(ch)sb.removeChannel(ch);await sb.auth.signOut({scope:'local'});await kv.del('state').catch(()=>{});location.reload()},
  kind(i){S.kind=i},open(i){S.news=false;S.open=i;if(field())scrollTo(0,0)},close(){S.open=null},zoom(i){S.zoom=i},unzoom(){S.zoom=null},news(){S.news=!S.news},
- tab(i){S.tab=i;scrollTo(0,0)},view(i){S.view=i},more(){S.max+=100},reset(){for(const k in S.f)S.f[k]=''},team(i){S.f.team=S.f.team===i?'':i},
+ tab(i){S.tab=i;scrollTo(0,0);if(i==='conf')space().then(render)},view(i){S.view=i},more(){S.max+=100},reset(){for(const k in S.f)S.f[k]=''},team(i){S.f.team=S.f.team===i?'':i},
  rep(i){S.rep=i},shots(){S.shots=!S.shots},excel,
- async print(){await sign();await Promise.all([...document.querySelectorAll('.rep img[src]')].map(i=>i.decode().catch(()=>{})));print()},
+ async print(){const all=()=>[...document.querySelectorAll('.rep img[data-p]')],ready=i=>i.complete&&i.naturalWidth;if(all().some(i=>!ready(i)))toast('يجري تجهيز الصور للطباعة…');await sign();await Promise.race([Promise.all(all().map(i=>{i.loading='eager';return ready(i)||!i.getAttribute('src')?0:new Promise(r=>{i.onload=i.onerror=r})})),new Promise(r=>setTimeout(r,90000))]);const miss=all().filter(i=>!ready(i)).length;toast('');print();if(miss)toast(`لم تُحمّل ${miss} صورة في هذه النسخة. راجع الإنترنت ثم أعد الطباعة.`)},
  begin,async retry(i){const o=S.out.find(x=>x.id===i);if(o){delete o.err;await putOut(o);S.zoom=null;pump()}},
  async del(i){const o=S.out.find(x=>x.id===i);if(o){if(o.busy)return;await drop(o);S.zoom=null;return}
   const p=S.d.photos.find(x=>x.id===i);const r=await sb.storage.from('roofs').remove([p.path,small(p)]);if(r.error)throw r.error;await rpc('remove_photo',{p_id:i});S.d.photos=S.d.photos.filter(x=>x.id!==i);index();S.zoom=null},

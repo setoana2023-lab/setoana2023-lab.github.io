@@ -46,7 +46,7 @@ function listen(){ch=sb.channel('live');
   soon()});
  ch.subscribe(s=>{const on=s==='SUBSCRIBED';if(on&&!S.live&&Date.now()-last>5000)refresh();S.live=on;if(S.me)render()})}
 setInterval(()=>{if(!S.me||document.hidden)return;if(Date.now()-last>(S.live?6e5:6e4))refresh();pump()},20000);
-document.addEventListener('visibilitychange',()=>{if(S.me&&!document.hidden){if(Date.now()-last>6e4)refresh();pump()}});
+document.addEventListener('visibilitychange',()=>{if(S.me&&!document.hidden){if(Date.now()-last>(S.live&&!field()?3e5:6e4))refresh();pump()}});
 addEventListener('online',()=>{S.online=true;if(S.me){refresh();pump();render()}});addEventListener('offline',()=>{S.online=false;render()});
 
 /* ---------- التنبيهات ---------- */
@@ -83,7 +83,7 @@ async function sign(){const need=[...new Set([...document.querySelectorAll('[dat
  for(let i=0;i<need.length;i+=200){const{data}=await sb.storage.from('roofs').createSignedUrls(need.slice(i,i+200),7200);data?.forEach(d=>{if(d.signedUrl)S.urls[d.path]={u:d.signedUrl,until:Date.now()+6e6}})}
  document.querySelectorAll('[data-p]').forEach(i=>{const u=S.urls[i.dataset.p]?.u;if(u&&i.getAttribute('src')!==u)i.setAttribute('src',u)})}
 const src=p=>S.urls[p]?.until>Date.now()?` src="${esc(S.urls[p].u)}"`:'',small=p=>p.path.replace(/\.jpg$/,'-t.jpg');
-const img=(path,alt)=>`<img alt="${esc(alt)}" data-p="${esc(path)}"${src(path)}>`;
+const img=(path,alt)=>`<img loading="lazy" alt="${esc(alt)}" data-p="${esc(path)}"${src(path)}>`;
 const pic=p=>p?`<button type="button" class="pic" data-do="zoom" data-id="${p.id}" aria-label="${t(p.stage)}">${img(small(p),t(p.stage))}<span>${time(p.taken_at)}</span></button>`:'<div class="pic"></div>';
 async function shrink(f){let b,w,h;try{b=await createImageBitmap(f,{imageOrientation:'from-image'});w=b.width;h=b.height}catch{b=new Image;const u=URL.createObjectURL(f);b.src=u;await b.decode();URL.revokeObjectURL(u);w=b.naturalWidth;h=b.naturalHeight}
  const make=(max,q)=>{const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise((r,x)=>c.toBlob(o=>o?r(o):x(Error('badPhoto')),'image/jpeg',q))};
