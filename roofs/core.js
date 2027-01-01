@@ -108,8 +108,8 @@ function render(){const bn=S.lang==='bn'&&(!S.me||field());document.documentElem
  sign().catch(()=>{})}
 const login=()=>`<div class="login"><form class="card" data-form="${S.setup?'setup':'login'}"><div class="row"><h1 class="grow">${S.lang==='bn'&&!S.setup?'ছাদ পরিষ্কার':'تنظيف أسطح الإسكان'}</h1><button type="button" class="alt" data-do="lang">${ic('lang')}${S.lang==='bn'?'العربية':'বাংলা'}</button></div>
 ${S.setup?`<p class="mut">إنشاء حساب المدير الأول، ويلزم رمز الإعداد.</p><label>رمز الإعداد<input id="code" dir="ltr" autocomplete="off" required></label><label>الاسم الكامل<input id="fn" required></label>`:''}
-<label>${S.lang==='bn'?'মোবাইল বা ইউজারনেম':'رقم الجوال أو اسم المستخدم'}<input id="un" dir="ltr" autocapitalize="none" autocomplete="username" required></label>
-<label>${S.lang==='bn'?'কোড বা পাসওয়ার্ড':'الرمز أو كلمة المرور'}<input id="pw" type="password" dir="ltr" autocomplete="${S.setup?'new-password':'current-password'}" required></label>
+<label>${S.lang==='bn'?'মোবাইল বা ইউজারনেম':'رقم الجوال أو اسم المستخدم'}<input id="un" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
+<label>${S.lang==='bn'?'কোড বা পাসওয়ার্ড':'الرمز أو كلمة المرور'}<span class="eye"><input id="pw" type="${S.eye?'text':'password'}" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="${S.setup?'new-password':'current-password'}" required><button type="button" class="alt" data-do="eye">${S.lang==='bn'?(S.eye?'লুকান':'দেখান'):S.eye?'إخفاء':'إظهار'}</button></span></label>
 ${S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:''}<button class="wide">${S.setup?'إنشاء الحساب':S.lang==='bn'?'লগ ইন':'دخول'}</button>
 ${S.lang==='bn'?'':`<button type="button" class="link" data-do="setup">${S.setup?'لدي حساب':'إعداد التطبيق لأول مرة'}</button>`}</form></div>`;
 const zoomView=()=>{const p=S.d.photos.find(x=>x.id===S.zoom),o=!p&&S.out.find(x=>x.id===S.zoom);if(!p&&!o)return'';const x=ix.t.get(p?p.task_id:o.task),can=field()&&x&&(o?!o.busy:['doing','redo'].includes(state(x))&&p.round===x.redo_count);

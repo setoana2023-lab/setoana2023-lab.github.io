@@ -36,7 +36,8 @@ async function excel(){const X=await excelLib(),W=new X.Workbook,D=data(),{T,R}=
 /* ---------- قراءة القائمة الرسمية ---------- */
 function csvRows(s){const sep=[',',';','\t'].sort((a,b)=>s.split(b).length-s.split(a).length)[0],R=[];let r=[],c='',q=false;s=s.replace(/^\ufeff/,'');for(let i=0;i<s.length;i++){const k=s[i];if(q){if(k==='"'){if(s[i+1]==='"'){c+=k;i++}else q=false}else c+=k}else if(k==='"')q=true;else if(k===sep){r.push(c);c=''}else if(k==='\n'){r.push(c.replace(/\r$/,''));R.push(r);r=[];c=''}else c+=k}r.push(c);R.push(r);return R}
 const kindOf=s=>/فيل|فلل|فله|فلة|villa/i.test(s)?'villa':/عمار|عماير|عمائر|مبن|building|block|apart/i.test(s)?'building':'';
-const west=s=>String(s??'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).trim();
+// النسخ من المحادثات يضيف علامات اتجاه ومسافات غير مرئية وشرطات مختلفة
+const west=s=>String(s??'').replace(/[\u200b-\u200f\u061c\u202a-\u202e\u2060-\u2069\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).trim();
 function parseRows(sheets,def){const out=[],keys=new Set;let skipped=0;for(const{name:nm,rows}of sheets){let nc=-1,kc=-1,h=-1;
   for(let i=0;i<Math.min(rows.length,15)&&h<0;i++)rows[i].forEach((c,j)=>{const s=west(c);if(s&&!/\d/.test(s)){if(/نوع|type|kind/i.test(s)){kc=j;h=i}else if(/رقم|number|^no\.?$|unit|وحدة|فيلا|عمارة/i.test(s)&&(nc<0||/فيلا|عمارة|وحدة|مبنى|unit/i.test(s))){nc=j;h=i}}});
   const hk=nc>=0?kindOf(rows[h][nc]):'';
