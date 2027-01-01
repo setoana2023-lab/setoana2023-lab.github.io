@@ -86,3 +86,5 @@ details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;mi
 .cam.again{background:transparent;color:var(--deep);box-shadow:inset 0 0 0 1.5px var(--deep);min-height:46px;font-size:15px}
 .pics{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .eye{display:flex;gap:8px}.eye input{flex:1}.eye button{padding:8px 14px}
+/* كروم يعكس حروف «يوم/شهر/سنة» في حقول التاريخ لأنه يفرض عليها اتجاه اليسار إلى اليمين */
+::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-year-field{unicode-bidi:isolate!important;direction:rtl!important}
